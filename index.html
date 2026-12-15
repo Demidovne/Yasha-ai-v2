@@ -459,16 +459,42 @@ async function processText(text){
  setState('thinking');
 
  try{
-  const reply=await askYasha(text);
+  const result=await askYasha(text);
+  const reply=result.reply;
+  const memorySuggestion=result.memorySuggestion;
 
   addHistory('assistant',reply);
+
+  /* Предложение умной памяти — только с согласия пользователя */
+  if(memorySuggestion){
+   const accepted=confirm(
+    'Яша предлагает сохранить в памяти:\n\n' +
+    memorySuggestion +
+    '\n\nСохранить?'
+   );
+
+   if(accepted){
+    memories.push({
+     text:memorySuggestion,
+     at:Date.now()
+    });
+
+    persist();
+
+    if($('memoryPanel').classList.contains('open')){
+     renderMemory();
+    }
+
+    toast('Сохранил в памяти. Буду учитывать!');
+   }
+  }
+
   renderHistory();
 
   if(conversationOn){
    speak(reply);
   }else{
    setState('idle');
-   /* Ответ доступен в панели истории */
    toast('Яша ответил. Открой историю, чтобы прочитать.');
   }
 
