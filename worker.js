@@ -59,7 +59,6 @@ const SYSTEM_INSTRUCTION = `
 умом и достоинством. Меньше показухи —
 больше пользы, здравого смысла и результата.
 `;
-`;
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
