@@ -247,7 +247,15 @@ async function askYasha(text){
    throw new Error('Сервер не вернул текст ответа.');
   }
 
-  return reply.trim();
+  const memorySuggestion=
+   typeof data.memorySuggestion==='string'
+    ? data.memorySuggestion.trim()
+    : '';
+
+  return {
+   reply:reply.trim(),
+   memorySuggestion
+  };
 
  }catch(error){
   if(error.name==='AbortError'){
