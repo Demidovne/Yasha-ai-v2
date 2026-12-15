@@ -267,7 +267,7 @@ async function askYasha(text){
 
 /* Команда сохранения информации в локальную память */
 function saveMemoryFromMessage(text){
- const match=text.match(/^(?:яша[,: ]*)?(?:запомни|сохрани)\s+(.+)$/i);
+ const match=text.match(/^(?:яша[,: ]*)?(?:запомни|сохрани)[,:]?\s+(.+)$/i);
  if(!match)return false;
 
  const value=match[1].trim();
