@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ru">
 <head>
@@ -10,6 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Яша</title>
+
 <style>
 :root{color-scheme:dark;--silver:#dce3ec;--muted:#87909c;--glass:rgba(195,210,229,.075);--line:rgba(220,230,245,.17)}
 *{box-sizing:border-box}
@@ -33,9 +35,19 @@ button,input{font:inherit}
 .dots{display:flex;align-items:center;gap:9px;height:12px}
 .dot{width:4px;height:4px;border-radius:50%;background:#c9d5e4;opacity:.35;box-shadow:0 0 8px rgba(210,225,245,.35)}
 body.listening .dot{animation:pulse 1.15s ease-in-out infinite}
-body.listening .dot:nth-child(2){animation-delay:.15s}body.listening .dot:nth-child(3){animation-delay:.3s}body.thinking .dot{animation:pulse .55s ease-in-out infinite}body.thinking .dot:nth-child(2){animation-delay:.1s}body.thinking .dot:nth-child(3){animation-delay:.2s}
-body.speaking .dot{animation:wave .55s ease-in-out infinite alternate}body.speaking .dot:nth-child(2){animation-delay:.12s}body.speaking .dot:nth-child(3){animation-delay:.24s}body.speaking .dot:nth-child(4){animation-delay:.36s}body.speaking .dot:nth-child(5){animation-delay:.48s}
-body.listening .core{animation:listen 2.2s ease-in-out infinite}body.thinking .core{animation:think 1.4s ease-in-out infinite}body.speaking .core{animation:speak .9s ease-in-out infinite alternate}
+body.listening .dot:nth-child(2){animation-delay:.15s}
+body.listening .dot:nth-child(3){animation-delay:.3s}
+body.thinking .dot{animation:pulse .55s ease-in-out infinite}
+body.thinking .dot:nth-child(2){animation-delay:.1s}
+body.thinking .dot:nth-child(3){animation-delay:.2s}
+body.speaking .dot{animation:wave .55s ease-in-out infinite alternate}
+body.speaking .dot:nth-child(2){animation-delay:.12s}
+body.speaking .dot:nth-child(3){animation-delay:.24s}
+body.speaking .dot:nth-child(4){animation-delay:.36s}
+body.speaking .dot:nth-child(5){animation-delay:.48s}
+body.listening .core{animation:listen 2.2s ease-in-out infinite}
+body.thinking .core{animation:think 1.4s ease-in-out infinite}
+body.speaking .core{animation:speak .9s ease-in-out infinite alternate}
 @keyframes float{50%{transform:translateY(-5px)}}
 @keyframes pulse{0%,100%{opacity:.22;transform:scale(.75)}50%{opacity:1;transform:scale(1.35)}}
 @keyframes wave{from{opacity:.28;transform:scaleY(.7)}to{opacity:1;transform:scaleY(2.2)}}
@@ -65,101 +77,549 @@ body.listening .core{animation:listen 2.2s ease-in-out infinite}body.thinking .c
 @media(min-width:700px){.core-wrap{width:220px}.bottom{max-width:520px;left:50%;right:auto;width:calc(100% - 40px);transform:translateX(-50%)}}
 </style>
 </head>
+
 <body>
 <div class="app">
 <div class="ambient"></div>
+
 <nav class="toprail" aria-label="Разделы">
-<button class="glass-icon" id="historyBtn" aria-label="История" title="История"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
-<button class="glass-icon" id="memoryBtn" aria-label="Память" title="Память"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3h6v3a3 3 0 0 1 3 3h2v6h-2a3 3 0 0 1-3 3v3H9v-3a3 3 0 0 1-3-3H4V9h2a3 3 0 0 1 3-3V3Z"/><path d="M10 10h4v4h-4z"/></svg></button>
-<button class="glass-icon" id="settingsBtn" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z" transform="translate(-1 -1) scale(1.08)"/></svg></button>
+<button class="glass-icon" id="historyBtn" aria-label="История" title="История">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+</button>
+<button class="glass-icon" id="memoryBtn" aria-label="Память" title="Память">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3h6v3a3 3 0 0 1 3 3h2v6h-2a3 3 0 0 1-3 3v3H9v-3a3 3 0 0 1-3-3H4V9h2a3 3 0 0 1 3-3V3Z"/><path d="M10 10h4v4h-4z"/></svg>
+</button>
+<button class="glass-icon" id="settingsBtn" aria-label="Настройки" title="Настройки">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z" transform="translate(-1 -1) scale(1.08)"/></svg>
+</button>
 </nav>
+
 <main class="stage">
-<div class="core-wrap"><div class="core-halo"></div><div class="orbit"></div><div class="orbit two"></div><div class="core"></div></div>
-<div class="dots" aria-hidden="true"><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+<div class="core-wrap">
+<div class="core-halo"></div>
+<div class="orbit"></div>
+<div class="orbit two"></div>
+<div class="core"></div>
+</div>
+<div class="dots" aria-hidden="true">
+<i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i>
+</div>
 </main>
+
 <div class="bottom">
 <form class="capsule" id="composer">
 <input id="messageInput" type="text" autocomplete="off" placeholder="Написать Яше…" aria-label="Сообщение">
-<button type="submit" aria-label="Отправить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12 20 4l-5 16-3-7-8-1Z"/><path d="m12 13 8-9"/></svg></button>
-<button type="button" id="micBtn" aria-label="Начать голосовой разговор"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button>
+<button type="submit" aria-label="Отправить">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12 20 4l-5 16-3-7-8-1Z"/><path d="m12 13 8-9"/></svg>
+</button>
+<button type="button" id="micBtn" aria-label="Начать голосовой разговор">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
+</button>
 </form>
 </div>
+
 <div id="toast" role="status"></div>
-<section class="overlay" id="historyPanel"><div class="panel-head"><h2>История</h2><button class="close" data-close>×</button></div><div class="panel-body" id="historyList"></div></section>
-<section class="overlay" id="memoryPanel"><div class="panel-head"><h2>Память</h2><button class="close" data-close>×</button></div><div class="panel-body"><div style="display:flex;gap:8px;margin-bottom:14px"><input id="memoryInput" placeholder="Что запомнить?" style="flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:11px;color:white"><button class="small-btn" id="saveMemory">Сохранить</button></div><div id="memoryList"></div></div></section>
-<section class="overlay" id="settingsPanel"><div class="panel-head"><h2>Настройки</h2><button class="close" data-close>×</button></div><div class="panel-body"><p class="settings-note">Голосовой режим работает, пока Яша открыт на экране. iOS и Safari могут приостанавливать распознавание речи; приложение будет пытаться запускать его снова.</p><p class="settings-note">Разрешение микрофона хранится в настройках Safari для этого сайта. Сайт не может самостоятельно закрепить системное разрешение, если iOS его сбросит.</p><button class="small-btn" id="clearHistory">Очистить историю</button></div></section>
+
+<section class="overlay" id="historyPanel">
+<div class="panel-head"><h2>История</h2><button class="close" data-close>×</button></div>
+<div class="panel-body" id="historyList"></div>
+</section>
+
+<section class="overlay" id="memoryPanel">
+<div class="panel-head"><h2>Память</h2><button class="close" data-close>×</button></div>
+<div class="panel-body">
+<div style="display:flex;gap:8px;margin-bottom:14px">
+<input id="memoryInput" placeholder="Что запомнить?" style="flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:11px;color:white">
+<button class="small-btn" id="saveMemory">Сохранить</button>
 </div>
+<div id="memoryList"></div>
+</div>
+</section>
+
+<section class="overlay" id="settingsPanel">
+<div class="panel-head"><h2>Настройки</h2><button class="close" data-close>×</button></div>
+<div class="panel-body">
+<p class="settings-note">Яша подключается к искусственному интеллекту через защищённый сервер. Секретный ключ хранится на сервере и не находится в коде сайта.</p>
+<p class="settings-note">История и заметки памяти пока хранятся в этом браузере на этом устройстве. Они не синхронизируются автоматически между устройствами.</p>
+<p class="settings-note">Голосовой режим зависит от поддержки распознавания речи браузером. На iPhone и Safari работа микрофона может ограничиваться системой.</p>
+<button class="small-btn" id="clearHistory">Очистить историю</button>
+</div>
+</section>
+</div>
+
 <script>
 const $=id=>document.getElementById(id);
-const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
-let history=read('yasha_history',[]), memories=read('yasha_memory',[]);
-let recognition=null, conversationOn=false, manuallyStopping=false, speakingNow=false, restartTimer=null, toastTimer=null;
-function persist(){localStorage.setItem('yasha_history',JSON.stringify(history));localStorage.setItem('yasha_memory',JSON.stringify(memories))}
-function setState(s){document.body.classList.remove('idle','listening','thinking','speaking');document.body.classList.add(s)}
-function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2800)}
-function addHistory(role,text){history.push({role,text,at:Date.now()});if(history.length>400)history=history.slice(-400);persist()}
-function answerFor(t){
- const q=t.toLowerCase();
- if(/привет|здравствуй|добрый день|доброе утро/.test(q))return 'Привет. Я слушаю тебя. О чём поговорим?';
- if(/как дела|как ты/.test(q))return 'Я на связи и готов помочь. Что у тебя нового?';
- if(/запомни|сохрани/.test(q)){const m=t.replace(/^(яша[,: ]*)?(запомни|сохрани)\s*/i,'').trim();if(m){memories.push({text:m,at:Date.now()});persist();return 'Хорошо, я сохранил это в памяти.'}}
- if(/что ты умеешь|твои возможности/.test(q))return 'Я могу поддерживать разговор, сохранять заметки и помогать разбирать задачи. Для настоящего интеллектуального анализа мне понадобится подключение языковой модели.';
- return 'Я услышал тебя. Пока я работаю в базовом режиме и могу сохранять наши сообщения. Для содержательных ответов нужно будет подключить языковую модель.';
+
+/* Адрес защищённого Cloudflare Worker */
+const API_URL='https://yasha-ai.demidovne2017.workers.dev/';
+
+/* Локальные данные */
+const read=(key,fallback)=>{
+ try{
+  const value=JSON.parse(localStorage.getItem(key));
+  return value??fallback;
+ }catch{
+  return fallback;
+ }
+};
+
+let history=read('yasha_history',[]);
+let memories=read('yasha_memory',[]);
+
+let recognition=null;
+let conversationOn=false;
+let speakingNow=false;
+let restartTimer=null;
+let toastTimer=null;
+let requestInProgress=false;
+
+function persist(){
+ try{
+  localStorage.setItem('yasha_history',JSON.stringify(history));
+  localStorage.setItem('yasha_memory',JSON.stringify(memories));
+ }catch(e){
+  toast('Не удалось сохранить данные. Возможно, память браузера заполнена.');
+ }
 }
-function renderHistory(){const el=$('historyList');el.innerHTML='';if(!history.length){el.textContent='История пока пуста.';return}history.slice().reverse().forEach(x=>{const d=document.createElement('div');d.className='entry';const w=document.createElement('div');w.className='who';w.textContent=x.role==='user'?'Ты':'Яша';const b=document.createElement('div');b.textContent=x.text;d.append(w,b);el.append(d)})}
-function renderMemory(){const el=$('memoryList');el.innerHTML='';if(!memories.length){el.textContent='Память пока пуста.';return}memories.slice().reverse().forEach((m,i)=>{const d=document.createElement('div');d.className='memory-row';const s=document.createElement('span');s.textContent=m.text;const b=document.createElement('button');b.className='small-btn';b.textContent='Удалить';b.onclick=()=>{memories.splice(memories.length-1-i,1);persist();renderMemory()};d.append(s,b);el.append(d)})}
-function openPanel(id){$(id).classList.add('open');if(id==='historyPanel')renderHistory();if(id==='memoryPanel')renderMemory()}
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.overlay').classList.remove('open'));
-$('historyBtn').onclick=()=>openPanel('historyPanel');$('memoryBtn').onclick=()=>openPanel('memoryPanel');$('settingsBtn').onclick=()=>openPanel('settingsPanel');
-$('saveMemory').onclick=()=>{const t=$('memoryInput').value.trim();if(!t)return;memories.push({text:t,at:Date.now()});$('memoryInput').value='';persist();renderMemory()};
-$('clearHistory').onclick=()=>{history=[];persist();renderHistory();toast('История очищена')};
+
+function setState(state){
+ document.body.classList.remove('idle','listening','thinking','speaking');
+ document.body.classList.add(state);
+}
+
+function toast(message){
+ $('toast').textContent=message;
+ $('toast').classList.add('show');
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3200);
+}
+
+function addHistory(role,text){
+ history.push({role,text,at:Date.now()});
+ if(history.length>400)history=history.slice(-400);
+ persist();
+}
+
+/* Передаём модели последние сообщения и сохранённую память */
+function getContext(){
+ return {
+  history:history.slice(-30).map(item=>({
+   role:item.role,
+   text:item.text
+  })),
+  memories:memories.slice(-100).map(item=>item.text)
+ };
+}
+
+/* Отправка запроса на Cloudflare Worker */
+async function askYasha(text){
+ const context=getContext();
+
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),60000);
+
+ try{
+  const response=await fetch(API_URL,{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    message:text,
+    history:context.history,
+    memories:context.memories
+   }),
+   signal:controller.signal
+  });
+
+  let data;
+  try{
+   data=await response.json();
+  }catch{
+   throw new Error('Сервер вернул непонятный ответ.');
+  }
+
+  if(!response.ok){
+   throw new Error(data.error||data.message||'Ошибка сервера: '+response.status);
+  }
+
+  const reply=data.reply||data.response||data.text;
+
+  if(typeof reply!=='string'||!reply.trim()){
+   throw new Error('Сервер не вернул текст ответа.');
+  }
+
+  return reply.trim();
+
+ }catch(error){
+  if(error.name==='AbortError'){
+   throw new Error('Яша слишком долго ждёт ответ сервера. Попробуй ещё раз.');
+  }
+
+  if(error instanceof TypeError){
+   throw new Error('Не удалось связаться с сервером. Проверь интернет или настройки Worker.');
+  }
+
+  throw error;
+
+ }finally{
+  clearTimeout(timeout);
+ }
+}
+
+/* Команда сохранения информации в локальную память */
+function saveMemoryFromMessage(text){
+ const match=text.match(/^(?:яша[,: ]*)?(?:запомни|сохрани)\s+(.+)$/i);
+ if(!match)return false;
+
+ const value=match[1].trim();
+ if(!value)return false;
+
+ memories.push({text:value,at:Date.now()});
+ persist();
+
+ return true;
+}
+
+/* История */
+function renderHistory(){
+ const el=$('historyList');
+ el.innerHTML='';
+
+ if(!history.length){
+  el.textContent='История пока пуста.';
+  return;
+ }
+
+ history.slice().reverse().forEach(item=>{
+  const entry=document.createElement('div');
+  entry.className='entry';
+
+  const who=document.createElement('div');
+  who.className='who';
+  who.textContent=item.role==='user'?'Ты':'Яша';
+
+  const body=document.createElement('div');
+  body.textContent=item.text;
+
+  entry.append(who,body);
+  el.append(entry);
+ });
+}
+
+/* Память */
+function renderMemory(){
+ const el=$('memoryList');
+ el.innerHTML='';
+
+ if(!memories.length){
+  el.textContent='Память пока пуста.';
+  return;
+ }
+
+ memories.slice().reverse().forEach((memory,index)=>{
+  const entry=document.createElement('div');
+  entry.className='memory-row';
+
+  const text=document.createElement('span');
+  text.textContent=memory.text;
+
+  const button=document.createElement('button');
+  button.className='small-btn';
+  button.textContent='Удалить';
+
+  button.onclick=()=>{
+   memories.splice(memories.length-1-index,1);
+   persist();
+   renderMemory();
+   toast('Удалил из памяти.');
+  };
+
+  entry.append(text,button);
+  el.append(entry);
+ });
+}
+
+function openPanel(id){
+ $(id).classList.add('open');
+ if(id==='historyPanel')renderHistory();
+ if(id==='memoryPanel')renderMemory();
+}
+
+document.querySelectorAll('[data-close]').forEach(button=>{
+ button.onclick=()=>button.closest('.overlay').classList.remove('open');
+});
+
+$('historyBtn').onclick=()=>openPanel('historyPanel');
+$('memoryBtn').onclick=()=>openPanel('memoryPanel');
+$('settingsBtn').onclick=()=>openPanel('settingsPanel');
+
+$('saveMemory').onclick=()=>{
+ const value=$('memoryInput').value.trim();
+ if(!value)return;
+
+ memories.push({text:value,at:Date.now()});
+ $('memoryInput').value='';
+ persist();
+ renderMemory();
+ toast('Сохранил. Буду учитывать это в разговоре.');
+};
+
+$('clearHistory').onclick=()=>{
+ if(!confirm('Точно очистить всю историю разговоров?'))return;
+ history=[];
+ persist();
+ renderHistory();
+ toast('История очищена.');
+};
+
+/* Озвучивание ответа */
 function speak(text){
- if(!('speechSynthesis' in window)){toast('Озвучивание не поддерживается этим браузером');afterSpeech();return}
+ if(!('speechSynthesis' in window)){
+  toast('Озвучивание не поддерживается этим браузером.');
+  afterSpeech();
+  return;
+ }
+
  try{
   window.speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';u.rate=0.96;u.pitch=0.98;
-  const voices=window.speechSynthesis.getVoices();const ru=voices.find(v=>/^ru(-|_)/i.test(v.lang));if(ru)u.voice=ru;
-  u.onstart=()=>{speakingNow=true;setState('speaking')};
-  u.onend=()=>{speakingNow=false;afterSpeech()};
-  u.onerror=()=>{speakingNow=false;toast('Браузер не смог воспроизвести голос');afterSpeech()};
-  window.speechSynthesis.speak(u);
- }catch(e){toast('Не удалось запустить голос');afterSpeech()}
+
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang='ru-RU';
+  utterance.rate=0.96;
+  utterance.pitch=0.98;
+
+  const voices=window.speechSynthesis.getVoices();
+  const russianVoice=voices.find(voice=>/^ru(-|_)/i.test(voice.lang));
+
+  if(russianVoice)utterance.voice=russianVoice;
+
+  utterance.onstart=()=>{
+   speakingNow=true;
+   setState('speaking');
+  };
+
+  utterance.onend=()=>{
+   speakingNow=false;
+   afterSpeech();
+  };
+
+  utterance.onerror=()=>{
+   speakingNow=false;
+   afterSpeech();
+  };
+
+  window.speechSynthesis.speak(utterance);
+
+ }catch(error){
+  speakingNow=false;
+  toast('Не удалось запустить голос.');
+  afterSpeech();
+ }
 }
-function afterSpeech(){if(conversationOn){setState('listening');scheduleRecognition(350)}else setState('idle')}
-function makeReply(text){setState('thinking');const reply=answerFor(text);addHistory('assistant',reply);setTimeout(()=>speak(reply),180)}
-function processText(text){text=text.trim();if(!text)return;addHistory('user',text);makeReply(text)}
-$('composer').addEventListener('submit',e=>{e.preventDefault();const t=$('messageInput').value.trim();if(!t)return;$('messageInput').value='';processText(t)});
-function scheduleRecognition(ms=450){clearTimeout(restartTimer);if(!conversationOn||speakingNow)return;restartTimer=setTimeout(startRecognition,ms)}
+
+function afterSpeech(){
+ if(conversationOn){
+  setState('listening');
+  scheduleRecognition(400);
+ }else{
+  setState('idle');
+ }
+}
+
+/* Обработка сообщения */
+async function processText(text){
+ text=text.trim();
+ if(!text)return;
+
+ if(requestInProgress){
+  toast('Подожди немного, я ещё отвечаю.');
+  return;
+ }
+
+ addHistory('user',text);
+
+ /* Команда запомнить обрабатывается локально */
+ if(saveMemoryFromMessage(text)){
+  const reply='Принял. Сохранил это в памяти. Буду учитывать в следующих разговорах.';
+  addHistory('assistant',reply);
+  renderHistory();
+  if(conversationOn)speak(reply);
+  else toast(reply);
+  return;
+ }
+
+ requestInProgress=true;
+ setState('thinking');
+
+ try{
+  const reply=await askYasha(text);
+
+  addHistory('assistant',reply);
+  renderHistory();
+
+  if(conversationOn){
+   speak(reply);
+  }else{
+   setState('idle');
+   /* Ответ доступен в панели истории */
+   toast('Яша ответил. Открой историю, чтобы прочитать.');
+  }
+
+ }catch(error){
+  const message='Не получилось получить ответ: '+error.message;
+  addHistory('assistant',message);
+  renderHistory();
+
+  if(conversationOn){
+   speak('Не получилось связаться с сервером. '+error.message);
+  }else{
+   setState('idle');
+   toast('Ошибка связи с Яшей. Подробности — в истории.');
+  }
+
+ }finally{
+  requestInProgress=false;
+ }
+}
+
+/* Отправка текста */
+$('composer').addEventListener('submit',event=>{
+ event.preventDefault();
+
+ const input=$('messageInput');
+ const text=input.value.trim();
+
+ if(!text)return;
+
+ input.value='';
+ processText(text);
+});
+
+/* Голосовое распознавание */
+function scheduleRecognition(ms=450){
+ clearTimeout(restartTimer);
+
+ if(!conversationOn||speakingNow||requestInProgress)return;
+
+ restartTimer=setTimeout(startRecognition,ms);
+}
+
 function buildRecognition(){
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR)return null;
- const r=new SR();r.lang='ru-RU';r.continuous=false;r.interimResults=false;r.maxAlternatives=1;
- r.onstart=()=>setState('listening');
- r.onresult=e=>{const text=e.results?.[0]?.[0]?.transcript||'';if(text)processText(text)};
- r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){conversationOn=false;updateMic();toast('Разреши микрофон для этого сайта в настройках Safari');setState('idle')}else if(conversationOn){toast('Связь с распознаванием прервалась');scheduleRecognition(900)}};
- r.onend=()=>{if(conversationOn&&!speakingNow)scheduleRecognition(500)};
- return r;
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition)return null;
+
+ const instance=new SpeechRecognition();
+ instance.lang='ru-RU';
+ instance.continuous=false;
+ instance.interimResults=false;
+ instance.maxAlternatives=1;
+
+ instance.onstart=()=>{
+  setState('listening');
+ };
+
+ instance.onresult=event=>{
+  const text=event.results?.[0]?.[0]?.transcript||'';
+  if(text)processText(text);
+ };
+
+ instance.onerror=event=>{
+  if(event.error==='not-allowed'||event.error==='service-not-allowed'){
+   conversationOn=false;
+   updateMic();
+   toast('Разреши доступ к микрофону для этого сайта.');
+   setState('idle');
+  }else if(conversationOn){
+   scheduleRecognition(1000);
+  }
+ };
+
+ instance.onend=()=>{
+  if(conversationOn&&!speakingNow&&!requestInProgress){
+   scheduleRecognition(500);
+  }
+ };
+
+ return instance;
 }
+
 function startRecognition(){
- if(!conversationOn||speakingNow)return;
+ if(!conversationOn||speakingNow||requestInProgress)return;
+
  if(!recognition)recognition=buildRecognition();
- if(!recognition){conversationOn=false;updateMic();toast('Распознавание речи недоступно в этом браузере');setState('idle');return}
- try{recognition.start()}catch(e){scheduleRecognition(1000)}
+
+ if(!recognition){
+  conversationOn=false;
+  updateMic();
+  toast('Распознавание речи недоступно в этом браузере.');
+  setState('idle');
+  return;
+ }
+
+ try{
+  recognition.start();
+ }catch(error){
+  scheduleRecognition(1000);
+ }
 }
-function updateMic(){$('micBtn').classList.toggle('active',conversationOn);$('micBtn').setAttribute('aria-label',conversationOn?'Завершить голосовой разговор':'Начать голосовой разговор')}
-function stopConversation(){conversationOn=false;manuallyStopping=true;clearTimeout(restartTimer);try{recognition?.stop()}catch{}try{window.speechSynthesis?.cancel()}catch{}speakingNow=false;updateMic();setState('idle');manuallyStopping=false}
+
+function updateMic(){
+ $('micBtn').classList.toggle('active',conversationOn);
+ $('micBtn').setAttribute(
+  'aria-label',
+  conversationOn?'Завершить голосовой разговор':'Начать голосовой разговор'
+ );
+}
+
+function stopConversation(){
+ conversationOn=false;
+ clearTimeout(restartTimer);
+
+ try{recognition?.stop()}catch(error){}
+ try{window.speechSynthesis?.cancel()}catch(error){}
+
+ speakingNow=false;
+ updateMic();
+ setState('idle');
+}
+
 $('micBtn').onclick=()=>{
- if(conversationOn){stopConversation();toast('Голосовой разговор завершён');return}
- conversationOn=true;updateMic();setState('listening');
- // The recognition request is started directly from the user's tap to preserve the browser permission gesture.
+ if(conversationOn){
+  stopConversation();
+  toast('Голосовой разговор завершён.');
+  return;
+ }
+
+ conversationOn=true;
+ updateMic();
+ setState('listening');
+
+ /* Запуск непосредственно после нажатия пользователя */
  startRecognition();
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&conversationOn){try{recognition?.stop()}catch{}}else if(!document.hidden&&conversationOn)scheduleRecognition(400)});
-window.addEventListener('pageshow',()=>{if(conversationOn)scheduleRecognition(300)});
+
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&conversationOn){
+  try{recognition?.stop()}catch(error){}
+ }else if(!document.hidden&&conversationOn){
+  scheduleRecognition(400);
+ }
+});
+
+window.addEventListener('pageshow',()=>{
+ if(conversationOn)scheduleRecognition(300);
+});
+
 window.speechSynthesis?.getVoices();
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+
+if('serviceWorker' in navigator){
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ });
 }
-setState('idle');renderHistory();
+
+setState('idle');
+renderHistory();
 </script>
-</body></html>
+</body>
+</html>
