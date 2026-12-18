@@ -160,13 +160,40 @@ const clientIp = request.headers.get("CF-Connecting-IP");
       return json({ error: "На сервере не настроена проверка безопасности." }, 503, cors);
     }
 
-    const contentLength = Number(request.headers.get("Content-Length") || 0);
-    if (contentLength > 150000) {
-      return json({ error: "Слишком большой запрос." }, 413, cors);
-    }
-
     try {
-      const body = await request.json();
+      const reader = request.body?.getReader();
+
+      if (!reader) {
+        return json({ error: "Пустое тело запроса." }, 400, cors);
+      }
+
+      const chunks = [];
+      let totalBytes = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) break;
+
+        totalBytes += value.byteLength;
+
+        if (totalBytes > 150000) {
+          reader.cancel().catch(() => {});
+          return json({ error: "Слишком большой запрос." }, 413, cors);
+        }
+
+        chunks.push(value);
+      }
+
+      const requestBytes = new Uint8Array(totalBytes);
+      let offset = 0;
+
+      for (const chunk of chunks) {
+        requestBytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+
+      const body = JSON.parse(new TextDecoder().decode(requestBytes));
       const message = typeof body.message === "string" ? body.message.trim() : "";
 
       if (!message) return json({ error: "Сообщение пустое." }, 400, cors);
