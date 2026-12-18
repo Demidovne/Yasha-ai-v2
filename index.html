@@ -76,7 +76,7 @@ body.speaking .core{animation:speak .9s ease-in-out infinite alternate}
 #toast.show{opacity:1}
 @media(min-width:700px){.core-wrap{width:220px}.bottom{max-width:520px;left:50%;right:auto;width:calc(100% - 40px);transform:translateX(-50%)}}
 </style>
-</head>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script></head>
 
 <body>
 <div class="app">
@@ -655,5 +655,5 @@ if('serviceWorker' in navigator){
 setState('idle');
 renderHistory();
 </script>
-</body>
+<div id="turnstile-container"></div></body>
 </html>
