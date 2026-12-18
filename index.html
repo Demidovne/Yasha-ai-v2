@@ -285,7 +285,10 @@ function getContext(){
    role:item.role,
    text:item.text
   })),
-  memories:memories.slice(-100).map(item=>item.text)
+  memories:memories.slice(-100)
+  .map(item => typeof item === 'string' ? item : item?.text)
+  .filter(item => typeof item === 'string' && item.trim())
+  .map(item => item.trim())
  };
 }
 
