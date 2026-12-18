@@ -383,37 +383,56 @@ function renderHistory(){
 }
 
 /* Память */
-function renderMemory(){
- const el=$('memoryList');
- el.innerHTML='';
+artTimer);
 
- if(!memories.length){
-  el.textContent='Память пока пуста.';
+ try{recognition?.stop()}catch(error){}
+ try{window.speechSynthesis?.cancel()}catch(error){}
+
+ speakingNow=false;
+ updateMic();
+ setState('idle');
+}
+
+$('micBtn').onclick=()=>{
+ if(conversationOn){
+  stopConversation();
+  toast('Голосовой разговор завершён.');
   return;
  }
 
- memories.slice().reverse().forEach((memory,index)=>{
-  const entry=document.createElement('div');
-  entry.className='memory-row';
+ conversationOn=true;
+ updateMic();
+ setState('listening');
 
-  const text=document.createElement('span');
-  text.textContent=memory.text;
+ /* Запуск непосредственно после нажатия пользователя */
+ startRecognition();
+};
 
-  const button=document.createElement('button');
-  button.className='small-btn';
-  button.textContent='Удалить';
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&conversationOn){
+  try{recognition?.stop()}catch(error){}
+ }else if(!document.hidden&&conversationOn){
+  scheduleRecognition(400);
+ }
+});
 
-  button.onclick=()=>{
-   memories.splice(memories.length-1-index,1);
-   persist();
-   renderMemory();
-   toast('Удалил из памяти.');
-  };
+window.addEventListener('pageshow',()=>{
+ if(conversationOn)scheduleRecognition(300);
+});
 
-  entry.append(text,button);
-  el.append(entry);
+window.speechSynthesis?.getVoices();
+
+if('serviceWorker' in navigator){
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
  });
 }
+
+setState('idle');
+renderHistory();
+</script>
+<div id="turnstile-container"></div></body>
+</html>
 
 function openPanel(id){
  $(id).classList.add('open');
