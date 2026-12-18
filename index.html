@@ -196,21 +196,30 @@ window.onTurnstileLoad=()=>{
  }
 };
 function getTurnstileToken(){
- if(turnstileToken){
-  const token=turnstileToken;
-  turnstileToken='';
-  return Promise.resolve(token);
+ if(!turnstileReady||!window.turnstile||turnstileWidgetId===null){
+  return Promise.reject(new Error('Проверка Cloudflare ещё загружается. Обнови страницу через несколько секунд.'));
  }
- if(!turnstileReady||!window.turnstile){
-  return Promise.reject(new Error('Защита ещё загружается. Подожди пару секунд и отправь сообщение снова.'));
- }
+
  return new Promise((resolve,reject)=>{
-  const done=token=>{clearTimeout(timer);resolve(token);};
+  const done=token=>{
+   clearTimeout(timer);
+   resolve(token);
+  };
+
   const timer=setTimeout(()=>{
    turnstileWaiters=turnstileWaiters.filter(item=>item!==done);
-   reject(new Error('Не удалось пройти проверку Cloudflare. Обнови страницу и попробуй снова.'));
-  },15000);
+   reject(new Error('Cloudflare не выдал токен. Попробуй ещё раз.'));
+  },30000);
+
   turnstileWaiters.push(done);
+
+  try{
+   window.turnstile.execute(turnstileWidgetId);
+  }catch(error){
+   clearTimeout(timer);
+   turnstileWaiters=turnstileWaiters.filter(item=>item!==done);
+   reject(new Error('Не удалось запустить проверку Cloudflare.'));
+  }
  });
 }
 
