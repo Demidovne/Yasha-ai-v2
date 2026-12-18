@@ -222,24 +222,44 @@ const clientIp = request.headers.get("CF-Connecting-IP");
 
       contents.push({ role: "user", parts: [{ text: message }] });
 
-      const geminiResponse = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": env.GEMINI_API_KEY
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemText }] },
-            contents,
-            generationConfig: {
-              temperature: 0.8,
-              maxOutputTokens: 2048
-            }
-          })
-        }
+      const geminiController = new AbortController();
+      const geminiTimeout = setTimeout(
+        () => geminiController.abort(),
+        30000
       );
+
+      let geminiResponse;
+
+      try {
+        geminiResponse = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": env.GEMINI_API_KEY
+            },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemText }] },
+              contents,
+              generationConfig: {
+                temperature: 0.8,
+                maxOutputTokens: 2048
+              }
+            }),
+            signal: geminiController.signal
+          }
+        );
+      } catch (error) {
+        if (error.name === "AbortError") {
+          return json({
+            error: "Gemini слишком долго отвечает. Попробуй отправить сообщение ещё раз."
+          }, 504, cors);
+        }
+        throw error;
+      } finally {
+        clearTimeout(geminiTimeout);
+      }
 
       const result = await geminiResponse.json();
 
