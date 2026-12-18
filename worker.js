@@ -131,7 +131,28 @@ export default {
     if (!allowedOrigin) {
       return json({ error: "Origin not allowed" }, 403);
     }
+const clientIp = request.headers.get("CF-Connecting-IP");
 
+    if (!clientIp) {
+      return json({ error: "Не удалось определить адрес запроса." }, 503, cors);
+    }
+
+    try {
+      const rateLimit = await env.YASHA_RATE_LIMITER.limit({
+        key: clientIp
+      });
+
+      if (!rateLimit.success) {
+        return json({
+          error: "Слишком много сообщений за короткое время. Подожди минуту и попробуй снова."
+        }, 429, cors);
+      }
+    } catch (error) {
+      console.error("Rate limiter error:", error);
+      return json({
+        error: "Защита от частых запросов временно недоступна."
+      }, 503, cors);
+    }
     if (!env.GEMINI_API_KEY) {
       return json({ error: "На сервере не настроен ключ Gemini." }, 500, cors);
     }
