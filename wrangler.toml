@@ -2,3 +2,10 @@
 name = "yasha-ai-v2"
 main = "worker.js"
 compatibility_date = "2026-12-15"
+[[ratelimits]]
+name = "YASHA_RATE_LIMITER"
+namespace_id = "2026121801"
+
+[ratelimits.simple]
+limit = 10
+period = 60
