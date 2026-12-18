@@ -72,11 +72,12 @@ body.speaking .core{animation:speak .9s ease-in-out infinite alternate}
 .memory-row{padding:13px 0;border-bottom:1px solid rgba(220,230,245,.1);display:flex;justify-content:space-between;gap:12px}
 .small-btn{border:1px solid var(--line);background:var(--glass);color:#dfe8f4;border-radius:12px;padding:9px 12px}
 .settings-note{color:#aab5c4;font-size:14px;line-height:1.5}
+#turnstile-container{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:30;max-width:calc(100vw - 24px)}
 #toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 100px);transform:translateX(-50%);z-index:20;color:#dce5f1;background:rgba(25,32,42,.88);border:1px solid rgba(220,230,245,.16);border-radius:14px;padding:10px 14px;font-size:13px;max-width:85vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 @media(min-width:700px){.core-wrap{width:220px}.bottom{max-width:520px;left:50%;right:auto;width:calc(100% - 40px);transform:translateX(-50%)}}
 </style>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script></head>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad" defer></script></head>
 
 <body>
 <div class="app">
@@ -153,6 +154,65 @@ const $=id=>document.getElementById(id);
 /* Адрес защищённого Cloudflare Worker */
 const API_URL='https://yasha-ai-v2.demidovne2017.workers.dev/';
 
+/* Turnstile: публичный Site Key. Секретный ключ хранится только в Cloudflare Worker. */
+const TURNSTILE_SITE_KEY='0x4AAAAAAG1oVLz_umYdvIvlBbGG29Arm9U';
+let turnstileWidgetId=null;
+let turnstileToken='';
+let turnstileWaiters=[];
+let turnstileReady=false;
+
+function receiveTurnstileToken(token){
+ turnstileToken=token||'';
+ if(turnstileToken)turnstileWaiters.splice(0).forEach(resolve=>resolve(turnstileToken));
+}
+
+window.onTurnstileLoad=()=>{
+ try{
+  if(!window.turnstile||!$('turnstile-container'))return;
+  turnstileWidgetId=window.turnstile.render('#turnstile-container',{
+   sitekey:TURNSTILE_SITE_KEY,
+   action:'yasha_chat',
+   theme:'dark',
+   size:'flexible',
+   appearance:'interaction-only',
+   callback:receiveTurnstileToken,
+   'expired-callback':()=>{turnstileToken='';},
+   'error-callback':()=>{
+    turnstileToken='';
+    toast('Проверка Cloudflare не прошла. Попробуй ещё раз.');
+   }
+  });
+  turnstileReady=true;
+ }catch(error){console.error('Turnstile init error:',error);}
+};
+
+function getTurnstileToken(){
+ if(turnstileToken){
+  const token=turnstileToken;
+  turnstileToken='';
+  return Promise.resolve(token);
+ }
+ if(!turnstileReady||!window.turnstile){
+  return Promise.reject(new Error('Защита ещё загружается. Подожди пару секунд и отправь сообщение снова.'));
+ }
+ return new Promise((resolve,reject)=>{
+  const done=token=>{clearTimeout(timer);resolve(token);};
+  const timer=setTimeout(()=>{
+   turnstileWaiters=turnstileWaiters.filter(item=>item!==done);
+   reject(new Error('Не удалось пройти проверку Cloudflare. Обнови страницу и попробуй снова.'));
+  },15000);
+  turnstileWaiters.push(done);
+ });
+}
+
+function resetTurnstile(){
+ turnstileToken='';
+ if(turnstileWidgetId!==null&&window.turnstile){
+  try{window.turnstile.reset(turnstileWidgetId)}catch(error){}
+ }
+}
+
+
 /* Локальные данные */
 const read=(key,fallback)=>{
  try{
@@ -214,7 +274,7 @@ function getContext(){
 /* Отправка запроса на Cloudflare Worker */
 async function askYasha(text){
  const context=getContext();
-
+ const verificationToken=await getTurnstileToken();
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),60000);
 
@@ -225,51 +285,42 @@ async function askYasha(text){
    body:JSON.stringify({
     message:text,
     history:context.history,
-    memories:context.memories
+    memories:context.memories,
+    turnstileToken:verificationToken
    }),
    signal:controller.signal
   });
 
   let data;
-  try{
-   data=await response.json();
-  }catch{
-   throw new Error('Сервер вернул непонятный ответ.');
-  }
+  try{data=await response.json();}
+  catch{throw new Error('Сервер вернул непонятный ответ.');}
 
   if(!response.ok){
    throw new Error(data.error||data.message||'Ошибка сервера: '+response.status);
   }
 
   const reply=data.reply||data.response||data.text;
-
   if(typeof reply!=='string'||!reply.trim()){
    throw new Error('Сервер не вернул текст ответа.');
   }
 
-  const memorySuggestion=
-   typeof data.memorySuggestion==='string'
-    ? data.memorySuggestion.trim()
-    : '';
+  const memorySuggestion=typeof data.memorySuggestion==='string'
+   ? data.memorySuggestion.trim()
+   : '';
 
-  return {
-   reply:reply.trim(),
-   memorySuggestion
-  };
+  return {reply:reply.trim(),memorySuggestion};
 
  }catch(error){
   if(error.name==='AbortError'){
    throw new Error('Яша слишком долго ждёт ответ сервера. Попробуй ещё раз.');
   }
-
   if(error instanceof TypeError){
    throw new Error('Не удалось связаться с сервером. Проверь интернет или настройки Worker.');
   }
-
   throw error;
-
  }finally{
   clearTimeout(timeout);
+  resetTurnstile();
  }
 }
 
