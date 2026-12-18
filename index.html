@@ -169,23 +169,32 @@ function receiveTurnstileToken(token){
 window.onTurnstileLoad=()=>{
  try{
   if(!window.turnstile||!$('turnstile-container'))return;
+
   turnstileWidgetId=window.turnstile.render('#turnstile-container',{
    sitekey:TURNSTILE_SITE_KEY,
    action:'yasha_chat',
    theme:'dark',
-   size:'flexible',
-   appearance:'interaction-only',
+   execution:'execute',
+
    callback:receiveTurnstileToken,
-   'expired-callback':()=>{turnstileToken='';},
-   'error-callback':()=>{
+
+   'expired-callback':()=>{
     turnstileToken='';
-    toast('Проверка Cloudflare не прошла. Попробуй ещё раз.');
+   },
+
+   'error-callback':(code)=>{
+    turnstileToken='';
+    console.error('Turnstile error:',code);
+    toast('Ошибка проверки Cloudflare. Код: '+(code||'неизвестен'));
    }
   });
-  turnstileReady=true;
- }catch(error){console.error('Turnstile init error:',error);}
-};
 
+  turnstileReady=true;
+
+ }catch(error){
+  console.error('Turnstile init error:',error);
+ }
+};
 function getTurnstileToken(){
  if(turnstileToken){
   const token=turnstileToken;
