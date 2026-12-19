@@ -548,48 +548,68 @@ $('clearHistory').onclick=()=>{
 
 /* Озвучивание ответа */
 function speak(text){
- if(!('speechSynthesis' in window)){
-  toast('Озвучивание не поддерживается этим браузером.');
-  afterSpeech();
-  return;
- }
+  if(!('speechSynthesis' in window) ||
+     typeof SpeechSynthesisUtterance === 'undefined'){
+    toast('Safari не поддерживает озвучивание.');
+    afterSpeech();
+    return;
+  }
 
- try{
-  window.speechSynthesis.cancel();
+  const synth=window.speechSynthesis;
 
-  const utterance=new SpeechSynthesisUtterance(text);
-  utterance.lang='ru-RU';
-  utterance.rate=0.96;
-  utterance.pitch=0.98;
+  try{
+    synth.cancel();
+    synth.resume();
 
-  const voices=window.speechSynthesis.getVoices();
-  const russianVoice=voices.find(voice=>/^ru(-|_)/i.test(voice.lang));
+    const utterance=new SpeechSynthesisUtterance(String(text));
+    utterance.lang='ru-RU';
+    utterance.rate=0.96;
+    utterance.pitch=0.98;
+    utterance.volume=1;
 
-  if(russianVoice)utterance.voice=russianVoice;
+    const startSpeech=()=>{
+      const voices=synth.getVoices();
+      const russianVoice=voices.find(v=>/^ru(-|_)/i.test(v.lang));
+      if(russianVoice) utterance.voice=russianVoice;
 
-  utterance.onstart=()=>{
-   speakingNow=true;
-   setState('speaking');
-  };
+      utterance.onstart=()=>{
+        speakingNow=true;
+        setState('speaking');
+      };
 
-  utterance.onend=()=>{
-   speakingNow=false;
-   afterSpeech();
-  };
+      utterance.onend=()=>{
+        speakingNow=false;
+        afterSpeech();
+      };
 
-  utterance.onerror=()=>{
-   speakingNow=false;
-   afterSpeech();
-  };
+      utterance.onerror=(event)=>{
+        speakingNow=false;
+        console.error('YASHA SPEECH ERROR:',event.error);
+        toast('Ошибка озвучивания: '+event.error);
+        afterSpeech();
+      };
 
-  window.speechSynthesis.speak(utterance);
-console.log('YASHA TTS:', utterance.text, window.speechSynthesis.getVoices().map(v=>v.lang));
+      synth.speak(utterance);
+    };
 
- }catch(error){
-  speakingNow=false;
-  toast('Не удалось запустить голос.');
-  afterSpeech();
- }
+    if(synth.getVoices().length){
+      startSpeech();
+    }else{
+      synth.onvoiceschanged=()=>{
+        synth.onvoiceschanged=null;
+        startSpeech();
+      };
+      setTimeout(()=>{
+        if(!speakingNow && !synth.speaking) startSpeech();
+      },1000);
+    }
+
+  }catch(error){
+    speakingNow=false;
+    console.error('YASHA TTS ERROR:',error);
+    toast('Не удалось запустить голос: '+error.message);
+    afterSpeech();
+  }
 }
 
 function afterSpeech(){
