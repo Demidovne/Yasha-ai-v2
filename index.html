@@ -782,20 +782,28 @@ function stopConversation(){
 }
 
 $('micBtn').onclick=()=>{
- if(conversationOn){
-  stopConversation();
-  toast('Голосовой разговор завершён.');
-  return;
- }
+  if(conversationOn){
+    stopConversation();
+    toast('Голосовой разговор завершён.');
+    return;
+  }
 
- conversationOn=true;
- updateMic();
- setState('listening');
+  /* Разрешаем iPhone воспроизводить голос после ответа сервера */
+  try{
+    const unlock=new SpeechSynthesisUtterance(' ');
+    unlock.volume=0;
+    window.speechSynthesis.speak(unlock);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.resume();
+  }catch(error){
+    console.warn('Не удалось подготовить озвучивание:',error);
+  }
 
- /* Запуск непосредственно после нажатия пользователя */
- startRecognition();
+  conversationOn=true;
+  updateMic();
+  setState('listening');
+  startRecognition();
 };
-
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&conversationOn){
   try{recognition?.stop()}catch(error){}
