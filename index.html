@@ -583,6 +583,7 @@ function speak(text){
   };
 
   window.speechSynthesis.speak(utterance);
+console.log('YASHA TTS:', utterance.text, window.speechSynthesis.getVoices().map(v=>v.lang));
 
  }catch(error){
   speakingNow=false;
