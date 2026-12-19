@@ -285,10 +285,7 @@ function getContext(){
    role:item.role,
    text:item.text
   })),
-  memories:memories.slice(-100)
-  .map(item => typeof item === 'string' ? item : item?.text)
-  .filter(item => typeof item === 'string' && item.trim())
-  .map(item => item.trim())
+  memories:memories.slice(-100).map(item=>item.text)
  };
 }
 
@@ -386,56 +383,37 @@ function renderHistory(){
 }
 
 /* Память */
-artTimer);
+function renderMemory(){
+ const el=$('memoryList');
+ el.innerHTML='';
 
- try{recognition?.stop()}catch(error){}
- try{window.speechSynthesis?.cancel()}catch(error){}
-
- speakingNow=false;
- updateMic();
- setState('idle');
-}
-
-$('micBtn').onclick=()=>{
- if(conversationOn){
-  stopConversation();
-  toast('Голосовой разговор завершён.');
+ if(!memories.length){
+  el.textContent='Память пока пуста.';
   return;
  }
 
- conversationOn=true;
- updateMic();
- setState('listening');
+ memories.slice().reverse().forEach((memory,index)=>{
+  const entry=document.createElement('div');
+  entry.className='memory-row';
 
- /* Запуск непосредственно после нажатия пользователя */
- startRecognition();
-};
+  const text=document.createElement('span');
+  text.textContent=memory.text;
 
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&conversationOn){
-  try{recognition?.stop()}catch(error){}
- }else if(!document.hidden&&conversationOn){
-  scheduleRecognition(400);
- }
-});
+  const button=document.createElement('button');
+  button.className='small-btn';
+  button.textContent='Удалить';
 
-window.addEventListener('pageshow',()=>{
- if(conversationOn)scheduleRecognition(300);
-});
+  button.onclick=()=>{
+   memories.splice(memories.length-1-index,1);
+   persist();
+   renderMemory();
+   toast('Удалил из памяти.');
+  };
 
-window.speechSynthesis?.getVoices();
-
-if('serviceWorker' in navigator){
- window.addEventListener('load',()=>{
-  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  entry.append(text,button);
+  el.append(entry);
  });
 }
-
-setState('idle');
-renderHistory();
-</script>
-<div id="turnstile-container"></div></body>
-</html>
 
 function openPanel(id){
  $(id).classList.add('open');
