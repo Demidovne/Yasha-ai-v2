@@ -305,6 +305,38 @@ let speakingNow=false;
 let restartTimer=null;
 let toastTimer=null;
 let requestInProgress=false;
+ /* Вспомогательные функции интерфейса */
+function setState(state='idle'){
+ document.body.classList.remove('idle','listening','thinking','speaking');
+ if(['idle','listening','thinking','speaking'].includes(state)){
+  document.body.classList.add(state);
+ }
+}
+
+function toast(message){
+ const el=$('toast');
+ if(!el)return;
+
+ el.textContent=String(message);
+ el.classList.add('show');
+
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>{
+  el.classList.remove('show');
+ },2800);
+}
+
+function addHistory(role,text){
+ if(!['user','assistant'].includes(role))return;
+
+ history.push({
+  role,
+  text:String(text??''),
+  at:Date.now()
+ });
+
+ persist();
+}
 
 function persist(){
  history=history.slice(-400).map(item=>({role:item.role==='assistant'?'assistant':'user',text:String(item.text||'').slice(0,12000),at:Number(item.at)||Date.now()}));
