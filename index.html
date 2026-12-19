@@ -69,7 +69,7 @@ body.speaking .core{animation:speak .9s ease-in-out infinite alternate}
 .panel-body{overflow:auto;flex:1}
 .entry{padding:14px 0;border-bottom:1px solid rgba(220,230,245,.1);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .entry .who{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#92a0b2;margin-bottom:6px}
-.memory-row{padding:13px 0;border-bottom:1px solid rgba(220,230,245,.1);display:flex;justify-content:space-between;gap:12px}
+.memory-row{padding:13px 0;border-bottom:1px solid rgba(220,230,245,.1);display:flex;flex-direction:column;gap:8px}.memory-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#98a6b8;font-size:12px}.memory-actions{display:flex;gap:7px;flex-wrap:wrap}.memory-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 16px}.memory-form input,.memory-form select,.memory-form textarea,.goal-form input{min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:11px;color:white;width:100%}.memory-form textarea{grid-column:1/-1;min-height:70px;resize:vertical}.memory-form .wide{grid-column:1/-1}.goal-row{padding:12px 0;border-bottom:1px solid rgba(220,230,245,.1);display:flex;flex-direction:column;gap:7px}.goal-form{display:flex;gap:8px;margin:10px 0}.memory-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}.memory-tabs button.active{background:rgba(180,205,235,.2)}
 .small-btn{border:1px solid var(--line);background:var(--glass);color:#dfe8f4;border-radius:12px;padding:9px 12px}
 .settings-note{color:#aab5c4;font-size:14px;line-height:1.5}.yt-task{display:block;width:100%;text-align:left;margin:8px 0;padding:13px 14px;cursor:pointer}
 #turnstile-container{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:30;max-width:calc(100vw - 24px)}
@@ -135,11 +135,17 @@ body.speaking .core{animation:speak .9s ease-in-out infinite alternate}
 <section class="overlay" id="memoryPanel">
 <div class="panel-head"><h2>Память</h2><button class="close" data-close>×</button></div>
 <div class="panel-body">
-<div style="display:flex;gap:8px;margin-bottom:14px">
-<input id="memoryInput" placeholder="Что запомнить?" style="flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:11px;color:white">
-<button class="small-btn" id="saveMemory">Сохранить</button>
-</div>
-<div id="memoryList"></div>
+<p class="settings-note">Память разделена по категориям. Записи хранятся на этом устройстве. Яша использует наиболее подходящие сведения для текущего разговора.</p>
+<div class="memory-tabs"><button class="small-btn active" id="memoryTabBtn">Воспоминания</button><button class="small-btn" id="goalsTabBtn">Цели и задачи</button></div>
+<div id="memoryView">
+<div class="memory-form">
+<input id="memoryTitle" class="wide" placeholder="Короткое название (необязательно)">
+<textarea id="memoryInput" class="wide" placeholder="Что важно запомнить?"></textarea>
+<select id="memoryCategory" aria-label="Категория памяти"><option value="personal">Личное</option><option value="projects">Проекты</option><option value="goals">Цели</option><option value="preferences">Предпочтения</option><option value="tasks">Задачи</option><option value="knowledge">Знания и решения</option></select>
+<select id="memoryImportance" aria-label="Важность"><option value="3">Важность: высокая</option><option value="2" selected>Важность: обычная</option><option value="1">Важность: низкая</option></select>
+<button class="small-btn wide" id="saveMemory">Сохранить воспоминание</button>
+</div><div id="memoryList"></div></div>
+<div id="goalsView" hidden><p class="settings-note">Добавляй долгосрочные цели и небольшие задачи. Статус можно менять по мере продвижения.</p><div class="goal-form"><input id="goalInput" placeholder="Новая цель или задача"><button class="small-btn" id="addGoal">Добавить</button></div><div id="goalList"></div></div>
 </div>
 </section>
 
@@ -277,11 +283,20 @@ const read=(key,fallback)=>{
 };
 
 let history=read('yasha_history',[]).filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.text==='string').slice(-400);
+const MEMORY_CATEGORIES={personal:'Личное',projects:'Проекты',goals:'Цели',preferences:'Предпочтения',tasks:'Задачи',knowledge:'Знания и решения'};
+const makeId=()=>('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
+try{
+ const rawLegacyMemory=localStorage.getItem('yasha_memory');
+ if(rawLegacyMemory&&!localStorage.getItem('yasha_memory_backup_stage3'))localStorage.setItem('yasha_memory_backup_stage3',rawLegacyMemory);
+}catch(e){}
 let memories=read('yasha_memory',[]).map(item=>{
-  if(typeof item==='string')return {text:item,at:0};
-  if(item&&typeof item.text==='string')return {text:item.text,at:Number(item.at)||0};
-  return null;
-}).filter(item=>item&&item.text.trim()).slice(-100);
+ if(typeof item==='string')item={text:item,at:0};
+ if(!item||typeof item.text!=='string'||!item.text.trim())return null;
+ const category=Object.prototype.hasOwnProperty.call(MEMORY_CATEGORIES,item.category)?item.category:'knowledge';
+ const stamp=Number(item.at)||Date.now();
+ return {id:typeof item.id==='string'?item.id:makeId(),category,title:typeof item.title==='string'&&item.title.trim()?item.title.trim().slice(0,120):item.text.trim().slice(0,80),text:item.text.trim().slice(0,1000),importance:[1,2,3].includes(Number(item.importance))?Number(item.importance):2,createdAt:Number(item.createdAt)||stamp,updatedAt:Number(item.updatedAt)||stamp,active:item.active!==false};
+}).filter(Boolean).slice(-100);
+let goals=read('yasha_goals',[]).filter(g=>g&&typeof g.text==='string'&&g.text.trim()).slice(-100).map(g=>({id:typeof g.id==='string'?g.id:makeId(),text:g.text.trim().slice(0,500),status:['active','done','paused'].includes(g.status)?g.status:'active',createdAt:Number(g.createdAt)||Date.now(),updatedAt:Number(g.updatedAt)||Number(g.createdAt)||Date.now()}));
 let selectedProvider=(()=>{try{return ['gemini','openai','anthropic'].includes(localStorage.getItem('yasha_provider'))?localStorage.getItem('yasha_provider'):'gemini'}catch{return 'gemini'}})();
 
 let recognition=null;
@@ -293,52 +308,28 @@ let requestInProgress=false;
 
 function persist(){
  history=history.slice(-400).map(item=>({role:item.role==='assistant'?'assistant':'user',text:String(item.text||'').slice(0,12000),at:Number(item.at)||Date.now()}));
- let historyChars=0;
- history=history.reverse().filter(item=>{historyChars+=item.text.length;return historyChars<=250000}).reverse();
- memories=memories.slice(-100).map(item=>({text:String(item.text||'').trim().slice(0,1000),at:Number(item.at)||Date.now()})).filter(item=>item.text);
- let memoryChars=0;
- memories=memories.reverse().filter(item=>{memoryChars+=item.text.length;return memoryChars<=20000}).reverse();
- try{
-  localStorage.setItem('yasha_history',JSON.stringify(history));
-  localStorage.setItem('yasha_memory',JSON.stringify(memories));
- }catch(e){
-  history=history.slice(-100);
-  try{localStorage.setItem('yasha_history',JSON.stringify(history))}catch{}
-  toast('Не удалось сохранить всё: хранилище браузера почти заполнено.');
- }
+ let historyChars=0;history=history.reverse().filter(item=>{historyChars+=item.text.length;return historyChars<=250000}).reverse();
+ memories=memories.slice(-100).map(item=>({id:item.id||makeId(),category:MEMORY_CATEGORIES[item.category]?item.category:'knowledge',title:String(item.title||item.text||'').trim().slice(0,120),text:String(item.text||'').trim().slice(0,1000),importance:[1,2,3].includes(Number(item.importance))?Number(item.importance):2,createdAt:Number(item.createdAt)||Number(item.at)||Date.now(),updatedAt:Number(item.updatedAt)||Number(item.at)||Date.now(),active:item.active!==false})).filter(item=>item.text);
+ let memoryChars=0;memories=memories.reverse().filter(item=>{memoryChars+=item.text.length;return memoryChars<=20000}).reverse();
+ goals=goals.slice(-100).map(g=>({id:g.id||makeId(),text:String(g.text||'').trim().slice(0,500),status:['active','done','paused'].includes(g.status)?g.status:'active',createdAt:Number(g.createdAt)||Date.now(),updatedAt:Number(g.updatedAt)||Date.now()})).filter(g=>g.text);
+ try{localStorage.setItem('yasha_history',JSON.stringify(history));localStorage.setItem('yasha_memory',JSON.stringify(memories));localStorage.setItem('yasha_goals',JSON.stringify(goals));}
+ catch(e){toast('Не удалось сохранить данные: хранилище браузера почти заполнено.');}
 }
-
-function setState(state){
- document.body.classList.remove('idle','listening','thinking','speaking');
- document.body.classList.add(state);
-}
-
-function toast(message){
- $('toast').textContent=message;
- $('toast').classList.add('show');
- clearTimeout(toastTimer);
- toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3200);
-}
-
-function addHistory(role,text){
- history.push({role,text,at:Date.now()});
- if(history.length>400)history=history.slice(-400);
- persist();
-}
-
-/* Передаём модели последние сообщения и сохранённую память */
-function getContext(){
- // Последнее сообщение пользователя уже передаётся отдельно в поле message.
+/* Локальный подбор памяти без дополнительных платных запросов. */
+function getContext(query=''){
  const previous=history.length&&history[history.length-1]?.role==='user'?history.slice(-31,-1):history.slice(-30);
- return {
-  history:previous.slice(-30).map(item=>({role:item.role,text:item.text})),
-  memories:memories.slice(-100).map(item=>typeof item==='string'?item:item.text).filter(Boolean)
- };
+ const words=String(query).toLowerCase().split(/[^а-яёa-z0-9]+/i).filter(word=>word.length>2);
+ const ranked=memories.filter(item=>item.active!==false).map(item=>{const hay=(item.title+' '+item.text+' '+MEMORY_CATEGORIES[item.category]).toLowerCase();let score=(item.importance||2)*0.35;for(const word of words)if(hay.includes(word))score+=1;if(['personal','preferences'].includes(item.category))score+=0.15;return {item,score};}).sort((a,b)=>b.score-a.score||b.item.updatedAt-a.item.updatedAt).slice(0,20).map(x=>x.item);
+ const selected=ranked.length?ranked:memories.filter(m=>m.active!==false).slice(-8);
+ const memoryLines=selected.map(m=>`[${MEMORY_CATEGORIES[m.category]}; важность ${m.importance}] ${m.title}: ${m.text}`);
+ const profile=memories.filter(m=>['personal','preferences'].includes(m.category)&&m.active!==false).slice(0,12).map(m=>`${m.title}: ${m.text}`).join('\n').slice(0,5000);
+ const goalLines=[...goals.filter(g=>g.status==='active').slice(-20).map(g=>`[В работе] ${g.text}`),...goals.filter(g=>g.status==='done').slice(-5).map(g=>`[Выполнена] ${g.text}`)].join('\n').slice(0,5000);
+ return {history:previous.slice(-30).map(item=>({role:item.role,text:item.text})),memories:memoryLines,profile,goals:goalLines};
 }
 
 /* Отправка запроса на Cloudflare Worker */
 async function askYasha(text){
- const context=getContext();
+ const context=getContext(text);
  const verificationToken=await getTurnstileToken();
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),60000);
@@ -352,6 +343,8 @@ async function askYasha(text){
     provider:selectedProvider,
     history:context.history,
     memories:context.memories,
+    profile:context.profile,
+    goals:context.goals,
     turnstileToken:verificationToken
    }),
    signal:controller.signal
@@ -398,7 +391,7 @@ function saveMemoryFromMessage(text){
  const value=match[1].trim();
  if(!value)return false;
 
- memories.push({text:value.slice(0,1000),at:Date.now()});
+ memories.push({id:makeId(),category:'knowledge',title:value.slice(0,80),text:value.slice(0,1000),importance:2,createdAt:Date.now(),updatedAt:Date.now(),active:true});
  persist();
 
  return true;
@@ -432,41 +425,39 @@ function renderHistory(){
 
 /* Память */
 function renderMemory(){
- const el=$('memoryList');
- el.innerHTML='';
-
- if(!memories.length){
-  el.textContent='Память пока пуста.';
-  return;
- }
-
- memories.slice().reverse().forEach((memory,index)=>{
-  const entry=document.createElement('div');
-  entry.className='memory-row';
-
-  const text=document.createElement('span');
-  text.textContent=memory.text;
-
-  const button=document.createElement('button');
-  button.className='small-btn';
-  button.textContent='Удалить';
-
-  button.onclick=()=>{
-   memories.splice(memories.length-1-index,1);
-   persist();
-   renderMemory();
-   toast('Удалил из памяти.');
-  };
-
-  entry.append(text,button,remove);
-  el.append(entry);
+ const el=$('memoryList');el.innerHTML='';
+ if(!memories.length){el.textContent='Память пока пуста.';return;}
+ memories.slice().reverse().forEach(memory=>{
+  const entry=document.createElement('div');entry.className='memory-row';
+  const heading=document.createElement('strong');heading.textContent=memory.title||'Без названия';
+  const body=document.createElement('div');body.textContent=memory.text;
+  const meta=document.createElement('div');meta.className='memory-meta';meta.textContent=(MEMORY_CATEGORIES[memory.category]||'Знания')+' · '+['','Низкая','Обычная','Высокая'][memory.importance||2]+' важность · '+new Date(memory.updatedAt||memory.createdAt).toLocaleDateString('ru-RU');
+  const actions=document.createElement('div');actions.className='memory-actions';
+  const edit=document.createElement('button');edit.className='small-btn';edit.textContent='Изменить';
+  edit.onclick=()=>{const nextText=prompt('Измени содержание воспоминания:',memory.text);if(nextText===null)return;if(!nextText.trim()){toast('Текст не может быть пустым.');return;}const nextTitle=prompt('Название воспоминания:',memory.title||'');if(nextTitle===null)return;memory.text=nextText.trim().slice(0,1000);memory.title=(nextTitle.trim()||memory.text).slice(0,120);memory.updatedAt=Date.now();persist();renderMemory();toast('Воспоминание обновлено.');};
+  const del=document.createElement('button');del.className='small-btn';del.textContent='Удалить';del.onclick=()=>{if(!confirm('Удалить это воспоминание?'))return;memories=memories.filter(item=>item.id!==memory.id);persist();renderMemory();toast('Удалил из памяти.');};
+  actions.append(edit,del);entry.append(heading,body,meta,actions);el.append(entry);
+ });
+}
+function renderGoals(){
+ const el=$('goalList');el.innerHTML='';
+ if(!goals.length){el.textContent='Целей пока нет. Добавь первую цель выше.';return;}
+ goals.slice().reverse().forEach(goal=>{
+  const row=document.createElement('div');row.className='goal-row';
+  const title=document.createElement('strong');title.textContent=goal.text;
+  const meta=document.createElement('div');meta.className='memory-meta';meta.textContent=({active:'В работе',done:'Выполнена',paused:'Приостановлена'})[goal.status]+' · обновлена '+new Date(goal.updatedAt).toLocaleDateString('ru-RU');
+  const actions=document.createElement('div');actions.className='memory-actions';
+  const status=document.createElement('button');status.className='small-btn';status.textContent=goal.status==='active'?'Отметить выполненной':'Вернуть в работу';status.onclick=()=>{goal.status=goal.status==='active'?'done':'active';goal.updatedAt=Date.now();persist();renderGoals();};
+  const edit=document.createElement('button');edit.className='small-btn';edit.textContent='Изменить';edit.onclick=()=>{const value=prompt('Измени цель или задачу:',goal.text);if(value===null||!value.trim())return;goal.text=value.trim().slice(0,500);goal.updatedAt=Date.now();persist();renderGoals();};
+  const del=document.createElement('button');del.className='small-btn';del.textContent='Удалить';del.onclick=()=>{if(!confirm('Удалить цель или задачу?'))return;goals=goals.filter(g=>g.id!==goal.id);persist();renderGoals();};
+  actions.append(status,edit,del);row.append(title,meta,actions);el.append(row);
  });
 }
 
 function openPanel(id){
  $(id).classList.add('open');
  if(id==='historyPanel')renderHistory();
- if(id==='memoryPanel')renderMemory();
+ if(id==='memoryPanel'){renderMemory();renderGoals();}
 }
 
 document.querySelectorAll('[data-close]').forEach(button=>{
@@ -506,15 +497,14 @@ document.querySelectorAll('.yt-task').forEach(button=>{
 updateModelStatus();
 
 $('saveMemory').onclick=()=>{
- const value=$('memoryInput').value.trim();
- if(!value)return;
-
- memories.push({text:value.slice(0,1000),at:Date.now()});
- $('memoryInput').value='';
- persist();
- renderMemory();
- toast('Сохранил. Буду учитывать это в разговоре.');
+ const value=$('memoryInput').value.trim();if(!value){toast('Напиши, что нужно запомнить.');return;}
+ const title=$('memoryTitle').value.trim()||value.slice(0,80);
+ memories.push({id:makeId(),category:$('memoryCategory').value,title:title.slice(0,120),text:value.slice(0,1000),importance:Number($('memoryImportance').value)||2,createdAt:Date.now(),updatedAt:Date.now(),active:true});
+ $('memoryInput').value='';$('memoryTitle').value='';persist();renderMemory();toast('Сохранил. Буду учитывать в разговоре.');
 };
+$('memoryTabBtn').onclick=()=>{$('memoryView').hidden=false;$('goalsView').hidden=true;$('memoryTabBtn').classList.add('active');$('goalsTabBtn').classList.remove('active');};
+$('goalsTabBtn').onclick=()=>{$('memoryView').hidden=true;$('goalsView').hidden=false;$('goalsTabBtn').classList.add('active');$('memoryTabBtn').classList.remove('active');renderGoals();};
+$('addGoal').onclick=()=>{const value=$('goalInput').value.trim();if(!value)return;goals.push({id:makeId(),text:value.slice(0,500),status:'active',createdAt:Date.now(),updatedAt:Date.now()});$('goalInput').value='';persist();renderGoals();toast('Цель добавлена.');};
 
 $('clearHistory').onclick=()=>{
  if(!confirm('Точно очистить всю историю разговоров?'))return;
@@ -619,10 +609,7 @@ async function processText(text){
    );
 
    if(accepted){
-    memories.push({
-     text:memorySuggestion.slice(0,1000),
-     at:Date.now()
-    });
+    memories.push({id:makeId(),category:'knowledge',title:memorySuggestion.slice(0,80),text:memorySuggestion.slice(0,1000),importance:2,createdAt:Date.now(),updatedAt:Date.now(),active:true});
 
     persist();
 

@@ -1,4 +1,4 @@
-const CACHE = 'yasha-premium-v4-cache-20261219-1';
+const CACHE = 'yasha-premium-v4-cache-20261219-2';
 const CACHE_PREFIX = 'yasha-premium-v4-cache-';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
