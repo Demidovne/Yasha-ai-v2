@@ -71,7 +71,7 @@ body.speaking .core{animation:speak .9s ease-in-out infinite alternate}
 .entry .who{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#92a0b2;margin-bottom:6px}
 .memory-row{padding:13px 0;border-bottom:1px solid rgba(220,230,245,.1);display:flex;justify-content:space-between;gap:12px}
 .small-btn{border:1px solid var(--line);background:var(--glass);color:#dfe8f4;border-radius:12px;padding:9px 12px}
-.settings-note{color:#aab5c4;font-size:14px;line-height:1.5}
+.settings-note{color:#aab5c4;font-size:14px;line-height:1.5}.yt-task{display:block;width:100%;text-align:left;margin:8px 0;padding:13px 14px;cursor:pointer}
 #turnstile-container{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:30;max-width:calc(100vw - 24px)}
 #toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 100px);transform:translateX(-50%);z-index:20;color:#dce5f1;background:rgba(25,32,42,.88);border:1px solid rgba(220,230,245,.16);border-radius:14px;padding:10px 14px;font-size:13px;max-width:85vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
@@ -92,6 +92,12 @@ body.speaking .core{animation:speak .9s ease-in-out infinite alternate}
 </button>
 <button class="glass-icon" id="settingsBtn" aria-label="Настройки" title="Настройки">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z" transform="translate(-1 -1) scale(1.08)"/></svg>
+</button>
+<button class="glass-icon" id="modelsBtn" aria-label="Модели ИИ" title="Модели ИИ">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg>
+</button>
+<button class="glass-icon" id="youtubeBtn" aria-label="YouTube студия" title="YouTube студия">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="6" width="18" height="12" rx="4"/><path d="m10 9 5 3-5 3V9Z"/></svg>
 </button>
 </nav>
 
@@ -146,6 +152,34 @@ body.speaking .core{animation:speak .9s ease-in-out infinite alternate}
 <button class="small-btn" id="clearHistory">Очистить историю</button>
 </div>
 </section>
+
+<section class="overlay" id="modelsPanel">
+<div class="panel-head"><h2>Модели ИИ</h2><button class="close" data-close>×</button></div>
+<div class="panel-body">
+<p class="settings-note">Выбирай модель. Яша, история, память и голос остаются прежними. Ключи хранятся только в Cloudflare Worker.</p>
+<label class="settings-note" for="modelSelect">Активная модель</label>
+<select id="modelSelect" style="display:block;width:100%;margin:10px 0 16px;padding:13px;border-radius:12px;background:#151b24;color:#eef2f8;border:1px solid var(--line)">
+<option value="gemini">Google — Gemini 3.5 Flash Lite (текущее подключение)</option>
+<option value="openai">OpenAI — GPT-4.1 mini (нужен серверный ключ)</option>
+<option value="anthropic">Anthropic — Claude 3.5 Haiku (нужен серверный ключ)</option>
+</select>
+<p class="settings-note" id="modelStatus">Gemini подключён через текущий сервер.</p>
+<p class="settings-note">GPT и Claude заработают после отдельного добавления соответствующего ключа в секреты Cloudflare. В браузере ключи не вводятся и не хранятся.</p>
+</div>
+</section>
+
+<section class="overlay" id="youtubePanel">
+<div class="panel-head"><h2>YouTube студия</h2><button class="close" data-close>×</button></div>
+<div class="panel-body">
+<p class="settings-note">Рабочее место продюсера Яши. Выбери задачу — Яша подготовит план, сценарий или материалы в чате.</p>
+<button class="small-btn yt-task" data-task="Помоги с нуля создать YouTube-канал: предложи перспективные ниши, оцени конкуренцию, сформируй концепцию, аудиторию, позиционирование и пошаговый план запуска.">Запуск канала и выбор ниши</button>
+<button class="small-btn yt-task" data-task="Составь контент-план YouTube на 30 дней: темы роликов, целевая аудитория, формат, хук первых 10 секунд и цель каждого видео.">Контент-план на 30 дней</button>
+<button class="small-btn yt-task" data-task="Подготовь полный сценарий YouTube-видео: сильный хук, структуру, текст диктора, раскадровку по сценам, визуальные подсказки, удержание внимания и призыв к действию.">Сценарий и раскадровка</button>
+<button class="small-btn yt-task" data-task="Подготовь пакет публикации YouTube: 5 вариантов заголовка, описание, главы, хэштеги, идею обложки и текст для превью.">Заголовок, описание и обложка</button>
+<button class="small-btn yt-task" data-task="Разработай стратегию роста YouTube-канала и анализа статистики: CTR, удержание, просмотры, источники трафика, подписки и план экспериментов.">Рост и аналитика</button>
+<p class="settings-note" style="margin-top:18px">Пока это подготовка контента через Яшу. Прямая авторизация YouTube, загрузка видео, аналитика аккаунта и публикация появятся после подключения YouTube API и подтверждения доступа. Ничего не публикуется автоматически.</p>
+</div>
+</section>
 </div>
 
 <script>
@@ -159,11 +193,12 @@ const TURNSTILE_SITE_KEY='0x4AAAAAAG1oVGiM-KuLpp4j';
 let turnstileWidgetId=null;
 let turnstileToken='';
 let turnstileWaiters=[];
+let turnstileRejectors=[];
 let turnstileReady=false;
 
 function receiveTurnstileToken(token){
  turnstileToken=token||'';
- if(turnstileToken)turnstileWaiters.splice(0).forEach(resolve=>resolve(turnstileToken));
+ if(turnstileToken){turnstileWaiters.splice(0).forEach(resolve=>resolve(turnstileToken));turnstileRejectors.splice(0);}
 }
 
 window.onTurnstileLoad=()=>{
@@ -235,14 +270,19 @@ function resetTurnstile(){
 const read=(key,fallback)=>{
  try{
   const value=JSON.parse(localStorage.getItem(key));
-  return value??fallback;
+  return Array.isArray(value)?value:fallback;
  }catch{
   return fallback;
  }
 };
 
-let history=read('yasha_history',[]);
-let memories=read('yasha_memory',[]);
+let history=read('yasha_history',[]).filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.text==='string').slice(-400);
+let memories=read('yasha_memory',[]).map(item=>{
+  if(typeof item==='string')return {text:item,at:0};
+  if(item&&typeof item.text==='string')return {text:item.text,at:Number(item.at)||0};
+  return null;
+}).filter(item=>item&&item.text.trim()).slice(-100);
+let selectedProvider=(()=>{try{return ['gemini','openai','anthropic'].includes(localStorage.getItem('yasha_provider'))?localStorage.getItem('yasha_provider'):'gemini'}catch{return 'gemini'}})();
 
 let recognition=null;
 let conversationOn=false;
@@ -252,11 +292,19 @@ let toastTimer=null;
 let requestInProgress=false;
 
 function persist(){
+ history=history.slice(-400).map(item=>({role:item.role==='assistant'?'assistant':'user',text:String(item.text||'').slice(0,12000),at:Number(item.at)||Date.now()}));
+ let historyChars=0;
+ history=history.reverse().filter(item=>{historyChars+=item.text.length;return historyChars<=250000}).reverse();
+ memories=memories.slice(-100).map(item=>({text:String(item.text||'').trim().slice(0,1000),at:Number(item.at)||Date.now()})).filter(item=>item.text);
+ let memoryChars=0;
+ memories=memories.reverse().filter(item=>{memoryChars+=item.text.length;return memoryChars<=20000}).reverse();
  try{
   localStorage.setItem('yasha_history',JSON.stringify(history));
   localStorage.setItem('yasha_memory',JSON.stringify(memories));
  }catch(e){
-  toast('Не удалось сохранить данные. Возможно, память браузера заполнена.');
+  history=history.slice(-100);
+  try{localStorage.setItem('yasha_history',JSON.stringify(history))}catch{}
+  toast('Не удалось сохранить всё: хранилище браузера почти заполнено.');
  }
 }
 
@@ -280,12 +328,11 @@ function addHistory(role,text){
 
 /* Передаём модели последние сообщения и сохранённую память */
 function getContext(){
+ // Последнее сообщение пользователя уже передаётся отдельно в поле message.
+ const previous=history.length&&history[history.length-1]?.role==='user'?history.slice(-31,-1):history.slice(-30);
  return {
-  history:history.slice(-30).map(item=>({
-   role:item.role,
-   text:item.text
-  })),
-  memories:memories.slice(-100).map(item=>item.text)
+  history:previous.slice(-30).map(item=>({role:item.role,text:item.text})),
+  memories:memories.slice(-100).map(item=>typeof item==='string'?item:item.text).filter(Boolean)
  };
 }
 
@@ -302,6 +349,7 @@ async function askYasha(text){
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({
     message:text,
+    provider:selectedProvider,
     history:context.history,
     memories:context.memories,
     turnstileToken:verificationToken
@@ -350,7 +398,7 @@ function saveMemoryFromMessage(text){
  const value=match[1].trim();
  if(!value)return false;
 
- memories.push({text:value,at:Date.now()});
+ memories.push({text:value.slice(0,1000),at:Date.now()});
  persist();
 
  return true;
@@ -410,7 +458,7 @@ function renderMemory(){
    toast('Удалил из памяти.');
   };
 
-  entry.append(text,button);
+  entry.append(text,button,remove);
   el.append(entry);
  });
 }
@@ -428,12 +476,40 @@ document.querySelectorAll('[data-close]').forEach(button=>{
 $('historyBtn').onclick=()=>openPanel('historyPanel');
 $('memoryBtn').onclick=()=>openPanel('memoryPanel');
 $('settingsBtn').onclick=()=>openPanel('settingsPanel');
+$('modelsBtn').onclick=()=>{
+ $('modelSelect').value=selectedProvider;
+ updateModelStatus();
+ openPanel('modelsPanel');
+};
+$('youtubeBtn').onclick=()=>openPanel('youtubePanel');
+function updateModelStatus(){
+ const status={
+  gemini:'Gemini выбран. Это текущее подключённое подключение.',
+  openai:'GPT выбран. Для работы нужен секрет OPENAI_API_KEY в Cloudflare Worker.',
+  anthropic:'Claude выбран. Для работы нужен секрет ANTHROPIC_API_KEY в Cloudflare Worker.'
+ };
+ $('modelStatus').textContent=status[selectedProvider];
+}
+$('modelSelect').onchange=()=>{
+ selectedProvider=$('modelSelect').value;
+ try{localStorage.setItem('yasha_provider',selectedProvider)}catch{}
+ updateModelStatus();
+ toast('Выбрана модель: '+$('modelSelect').selectedOptions[0].textContent);
+};
+document.querySelectorAll('.yt-task').forEach(button=>{
+ button.onclick=()=>{
+  $('youtubePanel').classList.remove('open');
+  $('messageInput').value=button.dataset.task;
+  $('messageInput').focus();
+ };
+});
+updateModelStatus();
 
 $('saveMemory').onclick=()=>{
  const value=$('memoryInput').value.trim();
  if(!value)return;
 
- memories.push({text:value,at:Date.now()});
+ memories.push({text:value.slice(0,1000),at:Date.now()});
  $('memoryInput').value='';
  persist();
  renderMemory();
@@ -544,7 +620,7 @@ async function processText(text){
 
    if(accepted){
     memories.push({
-     text:memorySuggestion,
+     text:memorySuggestion.slice(0,1000),
      at:Date.now()
     });
 

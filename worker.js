@@ -98,6 +98,93 @@ async function verifyTurnstile(token, secret, request) {
   }
 }
 
+
+async function generateWithProvider(provider, env, systemText, contents) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+  try {
+    let response;
+    if (provider === "gemini") {
+      if (!env.GEMINI_API_KEY) throw new Error("На сервере не настроен ключ Gemini.");
+      response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL || "gemini-3.5-flash-lite"}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemText }] },
+            contents,
+            generationConfig: { temperature: 0.8, maxOutputTokens: 2048 }
+          }),
+          signal: controller.signal
+        }
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error?.message || `Gemini вернул ошибку ${response.status}.`);
+      const text = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+      if (!text) throw new Error("Gemini не вернул текст ответа.");
+      return text;
+    }
+
+    if (provider === "openai") {
+      if (!env.OPENAI_API_KEY) throw new Error("GPT не подключён: добавь секрет OPENAI_API_KEY в Cloudflare Worker.");
+      const messages = [
+        { role: "system", content: systemText },
+        ...contents.map(item => ({
+          role: item.role === "model" ? "assistant" : "user",
+          content: item.parts.map(part => part.text || "").join("")
+        }))
+      ];
+      response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${env.OPENAI_API_KEY}` },
+        body: JSON.stringify({ model: env.OPENAI_MODEL || "gpt-4.1-mini", messages, temperature: 0.8, max_tokens: 2048 }),
+        signal: controller.signal
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error?.message || `OpenAI вернул ошибку ${response.status}.`);
+      const text = data.choices?.[0]?.message?.content?.trim();
+      if (!text) throw new Error("OpenAI не вернул текст ответа.");
+      return text;
+    }
+
+    if (provider === "anthropic") {
+      if (!env.ANTHROPIC_API_KEY) throw new Error("Claude не подключён: добавь секрет ANTHROPIC_API_KEY в Cloudflare Worker.");
+      const messages = contents.map(item => ({
+        role: item.role === "model" ? "assistant" : "user",
+        content: item.parts.map(part => part.text || "").join("")
+      }));
+      response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": env.ANTHROPIC_API_KEY,
+          "anthropic-version": "2023-06-01"
+        },
+        body: JSON.stringify({
+          model: env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest",
+          system: systemText,
+          messages,
+          max_tokens: 2048,
+          temperature: 0.8
+        }),
+        signal: controller.signal
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error?.message || `Anthropic вернул ошибку ${response.status}.`);
+      const text = data.content?.filter(item => item.type === "text").map(item => item.text).join("").trim();
+      if (!text) throw new Error("Claude не вернул текст ответа.");
+      return text;
+    }
+    throw new Error("Неизвестный поставщик модели.");
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("Модель слишком долго отвечает. Попробуй ещё раз.");
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -131,7 +218,10 @@ export default {
     if (!allowedOrigin) {
       return json({ error: "Origin not allowed" }, 403);
     }
-const clientIp = request.headers.get("CF-Connecting-IP");
+    if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) {
+      return json({ error: "Ожидается запрос в формате JSON." }, 415, cors);
+    }
+    const clientIp = request.headers.get("CF-Connecting-IP");
 
     if (!clientIp) {
       return json({ error: "Не удалось определить адрес запроса." }, 503, cors);
@@ -152,9 +242,6 @@ const clientIp = request.headers.get("CF-Connecting-IP");
       return json({
         error: "Защита от частых запросов временно недоступна."
       }, 503, cors);
-    }
-    if (!env.GEMINI_API_KEY) {
-      return json({ error: "На сервере не настроен ключ Gemini." }, 500, cors);
     }
     if (!env.TURNSTILE_SECRET_KEY) {
       return json({ error: "На сервере не настроена проверка безопасности." }, 503, cors);
@@ -199,6 +286,13 @@ const clientIp = request.headers.get("CF-Connecting-IP");
       if (!message) return json({ error: "Сообщение пустое." }, 400, cors);
       if (message.length > 12000) {
         return json({ error: "Сообщение слишком длинное. Раздели его на несколько частей." }, 413, cors);
+      }
+      const provider = ["gemini", "openai", "anthropic"].includes(body.provider) ? body.provider : "gemini";
+      const providerKey = provider === "openai" ? env.OPENAI_API_KEY
+        : provider === "anthropic" ? env.ANTHROPIC_API_KEY : env.GEMINI_API_KEY;
+      if (!providerKey) {
+        const label = provider === "openai" ? "GPT" : provider === "anthropic" ? "Claude" : "Gemini";
+        return json({ error: `${label} не подключён. Добавь его ключ в секреты Cloudflare Worker.` }, 503, cors);
       }
 
       const verification = await verifyTurnstile(
@@ -248,60 +342,25 @@ const clientIp = request.headers.get("CF-Connecting-IP");
       }
 
       contents.push({ role: "user", parts: [{ text: message }] });
-
-      const geminiController = new AbortController();
-      const geminiTimeout = setTimeout(
-        () => geminiController.abort(),
-        30000
-      );
-
-      let geminiResponse;
-
-      try {
-        geminiResponse = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": env.GEMINI_API_KEY
-            },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemText }] },
-              contents,
-              generationConfig: {
-                temperature: 0.8,
-                maxOutputTokens: 2048
-              }
-            }),
-            signal: geminiController.signal
-          }
-        );
-      } catch (error) {
-        if (error.name === "AbortError") {
-          return json({
-            error: "Gemini слишком долго отвечает. Попробуй отправить сообщение ещё раз."
-          }, 504, cors);
+      while (contents.length && contents[0].role === "model") contents.shift();
+      for (let i = 1; i < contents.length; i++) {
+        if (contents[i].role === contents[i - 1].role) {
+          const previousText = contents[i - 1].parts.map(part => part.text || "").join("\\n");
+          const currentText = contents[i].parts.map(part => part.text || "").join("\\n");
+          contents[i - 1] = { role: contents[i - 1].role, parts: [{ text: previousText + "\\n" + currentText }] };
+          contents.splice(i, 1);
+          i--;
         }
-        throw error;
-      } finally {
-        clearTimeout(geminiTimeout);
       }
 
-      const result = await geminiResponse.json();
-
-      if (!geminiResponse.ok) {
-        const errorMessage = result.error?.message || "Ошибка обращения к Gemini";
-        return json({ error: errorMessage }, geminiResponse.status, cors);
-      }
-
-      const rawText = result.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("")
-        .trim();
-
-      if (!rawText) {
-        return json({ error: "Gemini не вернул текст ответа." }, 502, cors);
+      let rawText;
+      try {
+        rawText = await generateWithProvider(provider, env, systemText, contents);
+      } catch (error) {
+        const message = String(error?.message || "Ошибка обращения к модели.").slice(0, 500);
+        const status = /слишком долго/i.test(message) ? 504
+          : /не подключён/i.test(message) ? 503 : 502;
+        return json({ error: message }, status, cors);
       }
 
       const memoryMatch = rawText.match(/<YASHA_MEMORY>([\s\S]*?)<\/YASHA_MEMORY>/i);
